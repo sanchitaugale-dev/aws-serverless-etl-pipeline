@@ -93,6 +93,8 @@ def lambda_handler(event, context):
             if "quantity" in frame:
                 reasons["invalid_quantity"] = frame["quantity"].notna() & (frame["quantity"] < 1)
 
+            reasons = reasons.fillna(False).astype(bool)
+
             bad_mask = reasons.any(axis=1)
             rejected_rows = frame.loc[bad_mask].copy()
             if not rejected_rows.empty:
