@@ -45,31 +45,6 @@ Resources:
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/etl_portfolio_db
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/etl_portfolio_db/clean_orders
-      Events:
-        CsvUpload:
-          Type: S3
-          Properties:
-            Bucket: !Ref DataLakeBucketName
-            Events: s3:ObjectCreated:*
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: prefix
-                    Value: raw/
-                  - Name: suffix
-                    Value: .csv
-        JsonUpload:
-          Type: S3
-          Properties:
-            Bucket: !Ref DataLakeBucketName
-            Events: s3:ObjectCreated:*
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: prefix
-                    Value: raw/
-                  - Name: suffix
-                    Value: .json
 
   OrdersDatabase:
     Type: AWS::Glue::Database
@@ -78,6 +53,14 @@ Resources:
       DatabaseInput:
         Name: etl_portfolio_db
         Description: Serverless order ETL portfolio database
+
+  S3InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref EtlFunction
+      Principal: s3.amazonaws.com
+      SourceArn: !Sub arn:${AWS::Partition}:s3:::${DataLakeBucketName}
 
 Outputs:
   DataLakeBucketName:
