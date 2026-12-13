@@ -45,6 +45,10 @@ Resources:
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/etl_portfolio_db
                 - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/etl_portfolio_db/clean_orders
+      Environment:
+        Variables:
+          GLUE_DATABASE: etl_portfolio_db
+          GLUE_TABLE: clean_orders
 
   OrdersDatabase:
     Type: AWS::Glue::Database
