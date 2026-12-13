@@ -12,11 +12,6 @@ Globals:
     Runtime: python3.12
     Timeout: 60
     MemorySize: 1024
-    Environment:
-      Variables:
-        GLUE_DATABASE: etl_portfolio_db
-        GLUE_TABLE: clean_orders
-        DATA_BUCKET: !Ref DataLakeBucket
 
 Resources:
   DataLakeBucket:

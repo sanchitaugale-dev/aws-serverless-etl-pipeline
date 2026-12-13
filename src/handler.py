@@ -15,7 +15,6 @@ from schema import DATE_FORMATS, REQUIRED_COLUMNS, describe_rejection
 
 DATABASE = os.environ["GLUE_DATABASE"]
 TABLE = os.environ["GLUE_TABLE"]
-BUCKET = os.environ["DATA_BUCKET"]
 
 
 def _parse_dates(series: pd.Series) -> pd.Series:
@@ -113,7 +112,7 @@ def lambda_handler(event, context):
             if not clean.empty:
                 wr.s3.to_parquet(
                     df=clean,
-                    path=f"s3://{BUCKET}/processed/",
+                    path=f"s3://{bucket}/processed/",
                     dataset=True,
                     database=DATABASE,
                     table=TABLE,
@@ -125,7 +124,7 @@ def lambda_handler(event, context):
 
         if not rejected.empty:
             safe_key = re.sub(r"[^A-Za-z0-9._/-]", "_", key)
-            quarantine_uri = f"s3://{BUCKET}/quarantine/{safe_key}.rejected.parquet"
+            quarantine_uri = f"s3://{bucket}/quarantine/{safe_key}.rejected.parquet"
             wr.s3.to_parquet(df=rejected, path=quarantine_uri)
             quarantined += len(rejected)
 
