@@ -1,0 +1,6 @@
+raw/
+raw_benchmark/
+__pycache__/
+*.pyc
+.aws-sam/
+.sam/

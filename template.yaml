@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless CSV/JSON e-commerce order ETL with S3, Lambda, and Glue
+
+Parameters:
+  AwsSdkPandasLayerArn:
+    Type: String
+    Description: ARN of the AWS SDK for pandas (awswrangler) Lambda layer for the selected region/runtime
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 60
+    MemorySize: 1024
+    Environment:
+      Variables:
+        GLUE_DATABASE: etl_portfolio_db
+        GLUE_TABLE: clean_orders
+        DATA_BUCKET: !Ref DataLakeBucket
+
+Resources:
+  DataLakeBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  EtlFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: OrdersDatabase
+    Properties:
+      CodeUri: src/
+      Handler: handler.lambda_handler
+      Description: Validates, cleans, partitions, and catalogs incoming order files
+      Layers:
+        - !Ref AwsSdkPandasLayerArn
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref DataLakeBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - glue:CreateDatabase
+                - glue:GetDatabase
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - glue:CreateTable
+                - glue:UpdateTable
+                - glue:GetTable
+                - glue:GetPartitions
+              Resource:
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:catalog
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:database/etl_portfolio_db
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:table/etl_portfolio_db/clean_orders
+      Events:
+        CsvUpload:
+          Type: S3
+          Properties:
+            Bucket: !Ref DataLakeBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: raw/
+                  - Name: suffix
+                    Value: .csv
+        JsonUpload:
+          Type: S3
+          Properties:
+            Bucket: !Ref DataLakeBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: raw/
+                  - Name: suffix
+                    Value: .json
+
+  OrdersDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: etl_portfolio_db
+        Description: Serverless order ETL portfolio database
+
+Outputs:
+  DataLakeBucketName:
+    Description: Data lake bucket containing raw, processed, quarantine, and Athena results
+    Value: !Ref DataLakeBucket
+  EtlFunctionName:
+    Description: Lambda ETL function
+    Value: !Ref EtlFunction
